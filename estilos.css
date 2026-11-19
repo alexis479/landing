@@ -55,9 +55,10 @@ section[id] { scroll-margin-top: 1.5rem; }
 .header-order { min-height: 2.72rem; padding-inline: .9rem; }
 
 .hero { position: relative; isolation: isolate; overflow: hidden; background: var(--wine); color: var(--cream); }
-.hero-art { position: absolute; inset: 0 0 0 32%; z-index: -1; }
+.hero-art { position: absolute; inset: 0 0 0 32%; z-index: -3; }
 .hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 57%; }
-.hero::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #301113 0%, #301113 32%, #301113e6 39%, #30111362 51%, #30111300 64%), linear-gradient(0deg, #28101463, transparent 28%); }
+.hero::after { content: ""; position: absolute; z-index: -2; inset: 0; background: linear-gradient(90deg, #301113 0%, #301113 32%, #301113e6 39%, #30111362 51%, #30111300 64%), linear-gradient(0deg, #28101463, transparent 28%); }
+.hero-shapes { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .hero-inner { display: flex; align-items: center; min-height: clamp(29rem, 45vw, 40rem); padding-block: 4rem; }
 .hero-copy { max-width: 35rem; }
 .eyebrow { display: flex; align-items: center; gap: .45rem; color: var(--red-dark); font-size: .86rem; letter-spacing: .105em; text-transform: uppercase; font-weight: 750; }

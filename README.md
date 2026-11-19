@@ -11,10 +11,11 @@ npm run dev
 
 `npm run build` comprueba TypeScript y genera la landing estática en `dist/`. `npm run preview` sirve esa versión para comprobarla antes de publicar.
 
-## Componente de lámpara
+## Componentes animados
 
 - `components/ui/lamp.tsx` contiene `LampContainer`. Recibe `children` y `className` opcionales, y el color y la posición de la luz se pueden ajustar con `--lamp-color`, `--lamp-x` y `--lamp-y`.
-- `components/lamp-demo.tsx` conserva el ejemplo con texto animado. `src/main.tsx` monta la lámpara decorativa de la sección Delivery. La animación sigue la preferencia de movimiento del sistema.
+- `components/ui/shape-landing-hero.tsx` contiene `HeroGeometric`. La demostración de `components/shape-landing-hero-demo.tsx` muestra el titular, el distintivo con un icono de Lucide y las opciones de tamaño, giro y desplazamiento. En la landing se usa su modo decorativo sobre la portada.
+- `components/lamp-demo.tsx` conserva el ejemplo de la lámpara con texto animado. `src/main.tsx` monta ambos efectos. Las animaciones siguen la preferencia de movimiento del sistema.
 - `estilos.css` es la hoja global y la entrada de Tailwind. `lib/utils.ts` contiene `cn`, que combina clases y resuelve utilidades de Tailwind que se contradicen.
 
 `components/ui/` es la carpeta de componentes reutilizables que indica `components.json`. De esta forma, los imports `@/components/ui/...` y los componentes que añade la CLI de shadcn usan la misma ruta. Este proyecto ya tiene la configuración. Para agregar otro componente, por ejemplo un botón, ejecuta `npx shadcn@latest add button`.
