@@ -12,6 +12,7 @@ export type MenuProduct = {
   description: string;
   photo: string;
   tone: "dorado" | "rojo" | "fresco";
+  price?: number;
   preparation?: string;
   orderItem?: string;
   inquiry?: string;
@@ -24,8 +25,10 @@ export type MenuCategory = {
   products: [MenuProduct, ...MenuProduct[]];
 };
 
+const quarterPortion = { label: "¼ pollo", message: "un cuarto de pollo" };
 const portions = [
-  { label: "¼ pollo", message: "un cuarto de pollo" },
+  { label: "Económico", message: "una porción económica de pollo" },
+  quarterPortion,
   { label: "½ pollo", message: "medio pollo" },
   { label: "Entero", message: "un pollo entero" },
 ];
@@ -35,6 +38,11 @@ const fulfillment = [
 ];
 const galleryViews = ["Vista completa", "Detalle"];
 const favoritesKey = "pollos-q-delicia:favoritos-menu";
+const priceFormatter = new Intl.NumberFormat("es-BO", { maximumFractionDigits: 2 });
+
+function formatPrice(price: number) {
+  return "Bs. " + priceFormatter.format(price);
+}
 
 function readFavorites(): string[] {
   try {
@@ -52,8 +60,12 @@ export function MenuProductHero({
   categories: [MenuCategory, ...MenuCategory[]];
   initialProduct: string | null;
 }) {
-  const [productId, setProductId] = useState(initialProduct ?? categories[0].products[0].id);
-  const [portion, setPortion] = useState(portions[0]);
+  const [productId, setProductId] = useState(() => (
+    categories.find((category) => category.id === initialProduct)?.products[0].id
+    ?? initialProduct
+    ?? categories[0].products[0].id
+  ));
+  const [portion, setPortion] = useState(quarterPortion);
   const [method, setMethod] = useState(fulfillment[0]);
   const [favorites, setFavorites] = useState(readFavorites);
   const [view, setView] = useState(0);
@@ -64,9 +76,12 @@ export function MenuProductHero({
   const product = category.products.find((item) => item.id === productId) ?? category.products[0];
   const name = product.accent ? product.title + " " + product.accent : product.title;
   const favorite = favorites.includes(product.id);
+  const price = product.price === undefined ? undefined : formatPrice(product.price);
   const item = product.preparation ? portion.message + " " + product.preparation : product.orderItem;
+  const orderItem = price ? item + " (" + price + ")" : item;
+  const confirmation = price ? "¿Me confirman la disponibilidad?" : "¿Me confirman el precio y la disponibilidad?";
   const message = item
-    ? "Hola, quisiera pedir " + item + " " + method.message + ". ¿Me confirman el precio y la disponibilidad?"
+    ? "Hola, quisiera pedir " + orderItem + " " + method.message + ". " + confirmation
     : "Hola, " + product.inquiry + " Sería " + method.message + ".";
   const orderUrl = "https://wa.me/59172632801?text=" + encodeURIComponent(message);
 
@@ -99,7 +114,7 @@ export function MenuProductHero({
 
   return (
     <LazyMotion features={domAnimation}>
-      <section className="catalog" data-tone={product.tone} aria-label="Menú de Pollos Q’ Delicia">
+      <section className="catalog" data-tone={product.tone} data-category={category.id} aria-label="Menú de Pollos Q’ Delicia">
         <div className="catalog-shell">
           <div className="catalog-top">
             <p className="eyebrow">Nuestro menú</p>
@@ -119,6 +134,7 @@ export function MenuProductHero({
                 {product.accent && <> <em>{product.accent}</em></>}
               </h1>
               <p>{product.description}</p>
+              {price && <p className="catalog-price">{price}</p>}
               {product.preparation && (
                 <div className="catalog-sides">
                   <p>Servido con</p>
@@ -175,11 +191,15 @@ export function MenuProductHero({
               {category.products.length > 1 && (
                 <fieldset>
                   <legend>{category.optionLabel ?? "Elige una opción"}</legend>
-                  <div className="catalog-options">
+                  <div className="catalog-options" data-priced={category.products.some((option) => option.price !== undefined) || undefined}>
                     {category.products.map((option) => (
                       <label key={option.id} className="catalog-option">
                         <input type="radio" name="producto" checked={option.id === product.id} onChange={() => chooseProduct(option.id)} />
-                        <span>{option.word}</span>
+                        <span>
+                          {option.price === undefined ? option.word : (
+                            <><span>{option.title}</span><strong>{formatPrice(option.price)}</strong></>
+                          )}
+                        </span>
                       </label>
                     ))}
                   </div>
@@ -189,7 +209,7 @@ export function MenuProductHero({
               {product.preparation && (
                 <fieldset>
                   <legend>Tamaño</legend>
-                  <div className="catalog-options">
+                  <div className="catalog-options catalog-size-options">
                     {portions.map((option) => (
                       <label key={option.label} className="catalog-option">
                         <input type="radio" name="tamano" checked={option === portion} onChange={() => setPortion(option)} />
@@ -216,7 +236,9 @@ export function MenuProductHero({
                 <MessageCircle size={19} aria-hidden="true" />
                 {item ? "Pedir por WhatsApp" : "Consultar por WhatsApp"}
               </a>
-              <p className="catalog-order-note">Confirma el precio y la disponibilidad por WhatsApp.</p>
+              <p className="catalog-order-note">
+                {price ? "Confirma la disponibilidad por WhatsApp." : "Confirma el precio y la disponibilidad por WhatsApp."}
+              </p>
             </aside>
           </div>
         </div>

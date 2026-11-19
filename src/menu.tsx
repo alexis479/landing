@@ -51,13 +51,33 @@ const categories: [MenuCategory, ...MenuCategory[]] = [
     ],
   },
   {
-    id: "snacks", label: "Snacks",
-    products: [{
-      id: "snacks", title: "Snacks", word: "Snacks",
-      description: "Para picar o compartir. Pregúntanos por los snacks del día.",
-      photo: "/assets/menu-snacks.webp", tone: "rojo",
-      inquiry: "¿Qué snacks tienen hoy y cuánto cuestan?",
-    }],
+    id: "snacks", label: "Snacks", optionLabel: "Elige tu snack",
+    products: [
+      {
+        id: "conito-queso-nacho", title: "Conito queso nacho", word: "Conitos",
+        description: "Conitos Dr. Picks sabor queso nacho.",
+        photo: "/assets/menu-conito-queso-nacho.webp", tone: "dorado",
+        price: 4, orderItem: "una bolsa de Conito queso nacho",
+      },
+      {
+        id: "cheetos-queso", title: "Cheetos queso", word: "Cheetos",
+        description: "Snack horneado sabor queso.",
+        photo: "/assets/menu-cheetos-queso.webp", tone: "dorado",
+        price: 3, orderItem: "una bolsa de Cheetos queso",
+      },
+      {
+        id: "mabels-wafer", title: "Mabel’s Wafer", word: "Mabel’s",
+        description: "Galleta wafer de chocolate.",
+        photo: "/assets/menu-mabels-wafer.webp", tone: "rojo",
+        price: 7, orderItem: "un Mabel’s Wafer",
+      },
+      {
+        id: "vizzio", title: "Vizzio", word: "Vizzio",
+        description: "Almendras cubiertas con chocolate.",
+        photo: "/assets/menu-vizzio.webp", tone: "dorado",
+        price: 25, orderItem: "una caja de Vizzio",
+      },
+    ],
   },
   {
     id: "sodas", label: "Sodas",
