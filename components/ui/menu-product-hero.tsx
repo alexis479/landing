@@ -12,10 +12,10 @@ export type MenuProduct = {
   description: string;
   photo: string;
   tone: "dorado" | "rojo" | "fresco";
-  price?: number;
   preparation?: string;
   orderItem?: string;
   inquiry?: string;
+  directOrderMessage?: string;
 };
 
 export type MenuCategory = {
@@ -38,11 +38,6 @@ const fulfillment = [
 ];
 const galleryViews = ["Vista completa", "Detalle"];
 const favoritesKey = "pollos-q-delicia:favoritos-menu";
-const priceFormatter = new Intl.NumberFormat("es-BO", { maximumFractionDigits: 2 });
-
-function formatPrice(price: number) {
-  return "Bs. " + priceFormatter.format(price);
-}
 
 function readFavorites(): string[] {
   try {
@@ -76,13 +71,11 @@ export function MenuProductHero({
   const product = category.products.find((item) => item.id === productId) ?? category.products[0];
   const name = product.accent ? product.title + " " + product.accent : product.title;
   const favorite = favorites.includes(product.id);
-  const price = product.price === undefined ? undefined : formatPrice(product.price);
+  const directOrder = product.directOrderMessage;
   const item = product.preparation ? portion.message + " " + product.preparation : product.orderItem;
-  const orderItem = price ? item + " (" + price + ")" : item;
-  const confirmation = price ? "¿Me confirman la disponibilidad?" : "¿Me confirman el precio y la disponibilidad?";
-  const message = item
-    ? "Hola, quisiera pedir " + orderItem + " " + method.message + ". " + confirmation
-    : "Hola, " + product.inquiry + " Sería " + method.message + ".";
+  const message = directOrder ?? (item
+    ? "Hola, quisiera pedir " + item + " " + method.message + ". ¿Me confirman el precio y la disponibilidad?"
+    : "Hola, " + product.inquiry + " Sería " + method.message + ".");
   const orderUrl = "https://wa.me/59172632801?text=" + encodeURIComponent(message);
 
   function chooseProduct(id: string) {
@@ -134,7 +127,6 @@ export function MenuProductHero({
                 {product.accent && <> <em>{product.accent}</em></>}
               </h1>
               <p>{product.description}</p>
-              {price && <p className="catalog-price">{price}</p>}
               {product.preparation && (
                 <div className="catalog-sides">
                   <p>Servido con</p>
@@ -182,24 +174,22 @@ export function MenuProductHero({
 
             <aside className="catalog-order" aria-labelledby="pedido-title">
               <div className="catalog-order-head">
-                <h2 id="pedido-title">{item ? "Arma tu pedido" : "Consulta el menú"}</h2>
-                <button type="button" className="catalog-icon-button catalog-heart" aria-pressed={favorite} aria-label={favorite ? "Quitar de favoritos" : "Guardar como favorito"} onClick={toggleFavorite}>
-                  <Heart size={20} aria-hidden="true" />
-                </button>
+                <h2 id="pedido-title">{directOrder ? "Pide tus snacks" : item ? "Arma tu pedido" : "Consulta el menú"}</h2>
+                {!directOrder && (
+                  <button type="button" className="catalog-icon-button catalog-heart" aria-pressed={favorite} aria-label={favorite ? "Quitar de favoritos" : "Guardar como favorito"} onClick={toggleFavorite}>
+                    <Heart size={20} aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
               {category.products.length > 1 && (
                 <fieldset>
                   <legend>{category.optionLabel ?? "Elige una opción"}</legend>
-                  <div className="catalog-options" data-priced={category.products.some((option) => option.price !== undefined) || undefined}>
+                  <div className="catalog-options">
                     {category.products.map((option) => (
                       <label key={option.id} className="catalog-option">
                         <input type="radio" name="producto" checked={option.id === product.id} onChange={() => chooseProduct(option.id)} />
-                        <span>
-                          {option.price === undefined ? option.word : (
-                            <><span>{option.title}</span><strong>{formatPrice(option.price)}</strong></>
-                          )}
-                        </span>
+                        <span>{option.word}</span>
                       </label>
                     ))}
                   </div>
@@ -220,25 +210,25 @@ export function MenuProductHero({
                 </fieldset>
               )}
 
-              <fieldset>
-                <legend>¿Cómo lo quieres?</legend>
-                <div className="catalog-options">
-                  {fulfillment.map((option) => (
-                    <label key={option.label} className="catalog-option">
-                      <input type="radio" name="entrega" checked={option === method} onChange={() => setMethod(option)} />
-                      <span>{option.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              {!directOrder && (
+                <fieldset>
+                  <legend>¿Cómo lo quieres?</legend>
+                  <div className="catalog-options">
+                    {fulfillment.map((option) => (
+                      <label key={option.label} className="catalog-option">
+                        <input type="radio" name="entrega" checked={option === method} onChange={() => setMethod(option)} />
+                        <span>{option.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
 
               <a className="button button-red catalog-cta" href={orderUrl} target="_blank" rel="noopener">
                 <MessageCircle size={19} aria-hidden="true" />
-                {item ? "Pedir por WhatsApp" : "Consultar por WhatsApp"}
+                {directOrder || item ? "Pedir por WhatsApp" : "Consultar por WhatsApp"}
               </a>
-              <p className="catalog-order-note">
-                {price ? "Confirma la disponibilidad por WhatsApp." : "Confirma el precio y la disponibilidad por WhatsApp."}
-              </p>
+              {!directOrder && <p className="catalog-order-note">Confirma el precio y la disponibilidad por WhatsApp.</p>}
             </aside>
           </div>
         </div>

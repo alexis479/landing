@@ -51,33 +51,13 @@ const categories: [MenuCategory, ...MenuCategory[]] = [
     ],
   },
   {
-    id: "snacks", label: "Snacks", optionLabel: "Elige tu snack",
-    products: [
-      {
-        id: "conito-queso-nacho", title: "Conito queso nacho", word: "Conitos",
-        description: "Conitos Dr. Picks sabor queso nacho.",
-        photo: "/assets/menu-conito-queso-nacho.webp", tone: "dorado",
-        price: 4, orderItem: "una bolsa de Conito queso nacho",
-      },
-      {
-        id: "cheetos-queso", title: "Cheetos queso", word: "Cheetos",
-        description: "Snack horneado sabor queso.",
-        photo: "/assets/menu-cheetos-queso.webp", tone: "dorado",
-        price: 3, orderItem: "una bolsa de Cheetos queso",
-      },
-      {
-        id: "mabels-wafer", title: "Mabel’s Wafer", word: "Mabel’s",
-        description: "Galleta wafer de chocolate.",
-        photo: "/assets/menu-mabels-wafer.webp", tone: "rojo",
-        price: 7, orderItem: "un Mabel’s Wafer",
-      },
-      {
-        id: "vizzio", title: "Vizzio", word: "Vizzio",
-        description: "Almendras cubiertas con chocolate.",
-        photo: "/assets/menu-vizzio.webp", tone: "dorado",
-        price: 25, orderItem: "una caja de Vizzio",
-      },
-    ],
+    id: "snacks", label: "Snacks",
+    products: [{
+      id: "conito-queso-nacho", title: "Conito queso nacho", word: "Conitos",
+      description: "Un ejemplo de los snacks que vendemos en la tienda.",
+      photo: "/assets/menu-conito-queso-nacho.webp", tone: "dorado",
+      directOrderMessage: "Hola, quisiera hacer un pedido de snacks. ¿Qué opciones tienen disponibles?",
+    }],
   },
   {
     id: "sodas", label: "Sodas",
@@ -112,5 +92,7 @@ const root = document.getElementById("menu-root");
 
 if (root) {
   const product = new URLSearchParams(window.location.search).get("producto");
-  createRoot(root).render(<MenuProductHero categories={categories} initialProduct={product} />);
+  const retiredSnackIds = ["cheetos-queso", "mabels-wafer", "vizzio"];
+  const initialProduct = product && retiredSnackIds.includes(product) ? "snacks" : product;
+  createRoot(root).render(<MenuProductHero categories={categories} initialProduct={initialProduct} />);
 }
