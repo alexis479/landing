@@ -1,98 +1,162 @@
+import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { MenuProductHero, type MenuCategory } from "@/components/ui/menu-product-hero";
+import { ImageOff, MessageCircle, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { catalog, menuCategories, type CatalogProduct, type MenuCategory } from "./catalog";
+import { formatPrice, orderSubtotal, whatsAppOrderUrl, type Fulfillment, type OrderLine } from "./order";
 
-const categories: [MenuCategory, ...MenuCategory[]] = [
-  {
-    id: "pollo",
-    label: "Pollo",
-    optionLabel: "Preparación",
-    products: [
-      {
-        id: "broaster", title: "Pollo", accent: "broaster", word: "Broaster",
-        description: "Dorado, crocante por fuera y jugoso por dentro.",
-        photo: "/assets/menu-broaster.webp",
-        tone: "dorado", preparation: "broaster",
-      },
-      {
-        id: "spiedo", title: "Pollo", accent: "al spiedo", word: "Spiedo",
-        description: "Pollo asado y doradito para disfrutar o compartir.",
-        photo: "/assets/menu-spiedo.webp",
-        tone: "rojo", preparation: "al spiedo",
-      },
-    ],
-  },
-  {
-    id: "hamburguesas", label: "Hamburguesas",
-    products: [{
-      id: "hamburguesas", title: "Hamburguesas", word: "Hamburguesas",
-      description: "Pregúntanos por las hamburguesas disponibles hoy.",
-      photo: "/assets/menu-hamburguesas.webp", tone: "rojo",
-      inquiry: "¿Qué hamburguesas tienen hoy y cuánto cuestan?",
-    }],
-  },
-  {
-    id: "porciones", label: "Porciones", optionLabel: "Elige tu porción",
-    products: [
-      {
-        id: "papas", title: "Papas", word: "Papas",
-        description: "Agrega una porción de papas a tu pedido.",
-        photo: "/assets/menu-papas.webp", tone: "dorado", orderItem: "una porción de papas",
-      },
-      {
-        id: "arroz", title: "Arroz", word: "Arroz",
-        description: "Agrega una porción de arroz a tu pedido.",
-        photo: "/assets/menu-arroz.webp", tone: "dorado", orderItem: "una porción de arroz",
-      },
-      {
-        id: "fideo", title: "Fideo", word: "Fideo",
-        description: "Agrega una porción de fideo a tu pedido.",
-        photo: "/assets/menu-fideo.webp", tone: "dorado", orderItem: "una porción de fideo",
-      },
-    ],
-  },
-  {
-    id: "snacks", label: "Snacks",
-    products: [{
-      id: "conito-queso-nacho", title: "Conito queso nacho", word: "Conitos",
-      description: "Un ejemplo de los snacks que vendemos en la tienda.",
-      photo: "/assets/menu-conito-queso-nacho.webp", tone: "dorado",
-      directOrderMessage: "Hola, quisiera hacer un pedido de snacks. ¿Qué opciones tienen disponibles?",
-    }],
-  },
-  {
-    id: "sodas", label: "Sodas",
-    products: [{
-      id: "sodas", title: "Sodas", word: "Sodas",
-      description: "Acompaña tu comida con una soda. Consulta sabores y tamaños.",
-      photo: "/assets/menu-sodas.webp", tone: "rojo",
-      inquiry: "¿Qué sodas tienen hoy y a qué precio?",
-    }],
-  },
-  {
-    id: "jugos", label: "Jugos",
-    products: [{
-      id: "jugos", title: "Jugos", accent: "Tropi Frut", word: "Tropi Frut",
-      description: "Consulta los sabores y tamaños de Tropi Frut disponibles.",
-      photo: "/assets/menu-jugos.webp", tone: "fresco",
-      inquiry: "¿Qué sabores y tamaños de jugo Tropi Frut tienen hoy y a qué precio?",
-    }],
-  },
-  {
-    id: "agua", label: "Agua",
-    products: [{
-      id: "agua", title: "Agua", word: "Agua",
-      description: "Agrega agua a tu pedido. Consulta las presentaciones disponibles.",
-      photo: "/assets/menu-agua.webp", tone: "fresco",
-      inquiry: "¿Qué presentaciones de agua tienen y a qué precio?",
-    }],
-  },
-];
+const categoryEntries = Object.entries(menuCategories) as [MenuCategory, string][];
+const deliveryOptions: Fulfillment[] = ["Delivery", "Para recoger"];
+
+function initialCategory(): MenuCategory {
+  const name = new URLSearchParams(window.location.search).get("producto");
+  if (name && Object.hasOwn(menuCategories, name)) return name as MenuCategory;
+  if (name === "papas" || name === "arroz" || name === "fideo") return "porciones";
+  if (name && ["conito-queso-nacho", "cheetos-queso", "mabels-wafer", "vizzio"].includes(name)) return "snacks";
+  return "pollo";
+}
+
+function searchable(text: string) {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es-BO").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function Menu() {
+  const [category, setCategory] = useState(initialCategory);
+  const [search, setSearch] = useState("");
+  const [lines, setLines] = useState<OrderLine[]>([]);
+  const [fulfillment, setFulfillment] = useState<Fulfillment>("Delivery");
+  const [note, setNote] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  const terms = searchable(search).split(" ");
+  const searching = terms.some(Boolean);
+  const products = catalog.filter((product) => searching
+    ? terms.every((term) => searchable(`${product.name} ${menuCategories[product.category]}`).includes(term))
+    : product.category === category);
+  const count = lines.reduce((total, line) => total + line.quantity, 0);
+  const subtotal = orderSubtotal(lines);
+
+  function chooseCategory(next: MenuCategory) {
+    setSearch("");
+    setCategory(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("producto", next);
+    window.history.replaceState(window.history.state, "", url);
+  }
+
+  function changeQuantity(product: CatalogProduct, adjustment: 1 | -1) {
+    if (!product.available) return;
+    setLines((current) => {
+      const existing = current.find((line) => line.product.id === product.id);
+      if (!existing) return adjustment > 0 ? [...current, { product, quantity: 1 }] : current;
+      const quantity = existing.quantity + adjustment;
+      if (quantity === 0) return current.filter((line) => line !== existing);
+      return current.map((line) => line === existing ? { ...line, quantity } : line);
+    });
+  }
+
+  return (
+    <section className="menu-catalog">
+      <div className="shell menu-catalog-shell">
+        <div className="menu-catalog-head">
+          <div>
+            <h1>Menú</h1>
+            <p>Elige tus productos y envía el pedido por WhatsApp.</p>
+          </div>
+          <label className="menu-search">
+            <Search size={20} aria-hidden="true" />
+            <input type="search" aria-label="Buscar productos" placeholder="Buscar productos" value={search} onChange={(event) => setSearch(event.target.value)} />
+          </label>
+        </div>
+
+        <nav className="menu-categories" aria-label="Categorías del menú">
+          {categoryEntries.map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={!searching && category === id} onClick={() => chooseCategory(id)}>{label}</button>
+          ))}
+        </nav>
+
+        <div className="menu-section-heading">
+          <h2>{searching ? "Resultados de búsqueda" : menuCategories[category]}</h2>
+          {!searching && category === "pollo" && <p>El pollo se sirve con papas, arroz y fideo.</p>}
+        </div>
+
+        {products.length === 0 && <p>No encontramos productos con ese nombre.</p>}
+        <ul className="menu-products">
+          {products.map((product) => {
+            const quantity = lines.find((line) => line.product.id === product.id)?.quantity ?? 0;
+            return (
+              <li key={product.id} className="menu-product">
+                <div className="menu-product-media">
+                  {product.photo ? <img src={product.photo} alt="" loading="lazy" width="87" height="50" /> : <ImageOff size={24} aria-hidden="true" />}
+                </div>
+                <div className="menu-product-details">
+                  <h3>{product.name}</h3>
+                  <p>{formatPrice(product.priceInCents)}</p>
+                </div>
+                <button type="button" className="menu-add" disabled={!product.available}
+                  aria-label={product.available ? `Agregar ${product.name} al pedido` : `${product.name} agotado`}
+                  onClick={() => changeQuantity(product, 1)}>
+                  {product.available && <Plus size={18} aria-hidden="true" />}
+                  {product.available ? (quantity ? `Agregar (${quantity})` : "Agregar") : "Agotado"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <p className="sr-only" aria-live="polite">{count ? `Productos en el pedido: ${count}. Subtotal: ${formatPrice(subtotal)}.` : "Pedido vacío."}</p>
+      {count > 0 && (
+        <div className="menu-order-bar">
+          <button className="button button-red" type="button" onClick={() => dialog.current?.showModal()}>
+            <ShoppingBag size={20} aria-hidden="true" /> <span>Ver pedido ({count})</span><strong>{formatPrice(subtotal)}</strong>
+          </button>
+        </div>
+      )}
+
+      <dialog className="menu-order-dialog" ref={dialog} aria-labelledby="order-title">
+        <div className="menu-order-content">
+          <div className="menu-order-head">
+            <h2 id="order-title">Tu pedido</h2>
+            <button type="button" autoFocus className="menu-icon-button" aria-label="Cerrar pedido" onClick={() => dialog.current?.close()}><X size={22} aria-hidden="true" /></button>
+          </div>
+          {lines.length === 0 ? (
+            <p>Agrega productos del menú para armar tu pedido.</p>
+          ) : (
+            <>
+              <ul className="menu-order-lines">
+                {lines.map(({ product, quantity }) => (
+                  <li key={product.id}>
+                    <div><strong>{product.name}</strong><p>{formatPrice(product.priceInCents * quantity)}</p></div>
+                    <div className="menu-quantity" role="group" aria-label={`Cantidad de ${product.name}`}>
+                      <button type="button" className="menu-icon-button" aria-label={`Quitar una unidad de ${product.name}`} onClick={() => changeQuantity(product, -1)}><Minus size={18} aria-hidden="true" /></button>
+                      <span>{quantity}</span>
+                      <button type="button" className="menu-icon-button" aria-label={`Agregar una unidad de ${product.name}`} onClick={() => changeQuantity(product, 1)}><Plus size={18} aria-hidden="true" /></button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="menu-subtotal"><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
+              <fieldset className="menu-fulfillment">
+                <legend>¿Cómo lo quieres?</legend>
+                {deliveryOptions.map((option) => (
+                  <label key={option}><input type="radio" name="entrega" checked={fulfillment === option} onChange={() => setFulfillment(option)} /> {option}</label>
+                ))}
+              </fieldset>
+              {fulfillment === "Delivery" && <p className="menu-order-hint">El costo de envío se confirma por WhatsApp.</p>}
+              <label className="menu-order-note">
+                <span>Nota para el pedido <small>(opcional)</small></span>
+                <textarea rows={2} maxLength={400} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Indica la presa, una preferencia o una referencia para la entrega." />
+              </label>
+              <a className="button button-red" href={whatsAppOrderUrl(lines, fulfillment, note)} target="_blank" rel="noopener">
+                <MessageCircle size={20} aria-hidden="true" /> Abrir pedido en WhatsApp
+              </a>
+            </>
+          )}
+        </div>
+      </dialog>
+    </section>
+  );
+}
 
 const root = document.getElementById("menu-root");
-
-if (root) {
-  const product = new URLSearchParams(window.location.search).get("producto");
-  const retiredSnackIds = ["cheetos-queso", "mabels-wafer", "vizzio"];
-  const initialProduct = product && retiredSnackIds.includes(product) ? "snacks" : product;
-  createRoot(root).render(<MenuProductHero categories={categories} initialProduct={initialProduct} />);
-}
+if (root) createRoot(root).render(<Menu />);
