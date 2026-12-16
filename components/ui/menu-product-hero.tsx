@@ -73,7 +73,7 @@ export function MenuProductHero({
   return (
     <div className="catalog-showcase" data-category={product.category} data-preparation={preparation}>
       <div className="catalog-intro">
-        <h2>{category}{preparation && <em>{preparation === "Spiedo" ? "al spiedo" : preparation.toLowerCase()}</em>}</h2>
+        <h2 data-long={category.length > 9 || undefined}>{category}{preparation && <em>{preparation === "Spiedo" ? "al spiedo" : preparation.toLowerCase()}</em>}</h2>
         {size && <p>Servido con papas, arroz y fideo.</p>}
         <a href="#productos" className="text-link">Ver todos los productos</a>
       </div>
