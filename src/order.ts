@@ -1,7 +1,9 @@
 import type { CatalogProduct } from "./catalog";
+import type { ChickenPreparation } from "./chicken-menu";
 
-export type OrderLine = { product: CatalogProduct; quantity: number };
+export type OrderLine = { product: CatalogProduct; quantity: number; preparation?: ChickenPreparation };
 export type Fulfillment = "Delivery" | "Para recoger";
+export const deliveryOptions: Fulfillment[] = ["Delivery", "Para recoger"];
 
 const priceFormatter = new Intl.NumberFormat("es-BO", { maximumFractionDigits: 2 });
 
@@ -13,9 +15,13 @@ export function orderSubtotal(lines: OrderLine[]) {
   return lines.reduce((total, { product, quantity }) => total + product.priceInCents * quantity, 0);
 }
 
+export function orderLineName({ product, preparation }: OrderLine) {
+  return preparation ? `${product.name} · ${preparation}` : product.name;
+}
+
 export function whatsAppOrderUrl(lines: OrderLine[], fulfillment: Fulfillment, note: string) {
-  const items = lines.map(({ product, quantity }) => (
-    `• ${quantity} × ${product.name} — ${formatPrice(product.priceInCents * quantity)}`
+  const items = lines.map((line) => (
+    `• ${line.quantity} × ${orderLineName(line)} — ${formatPrice(line.product.priceInCents * line.quantity)}`
   ));
   const message = [
     "Hola, Pollos Q’ Delicia. Quisiera hacer este pedido:",

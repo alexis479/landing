@@ -3,10 +3,9 @@ import { createRoot } from "react-dom/client";
 import { ImageOff, MessageCircle, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
 import { MenuProductHero } from "@/components/ui/menu-product-hero";
 import { catalog, menuCategories, type CatalogProduct, type MenuCategory } from "./catalog";
-import { formatPrice, orderSubtotal, whatsAppOrderUrl, type Fulfillment, type OrderLine } from "./order";
+import { deliveryOptions, formatPrice, orderLineName, orderSubtotal, whatsAppOrderUrl, type Fulfillment, type OrderLine } from "./order";
 
 const categoryEntries = Object.entries(menuCategories) as [MenuCategory, string][];
-const deliveryOptions: Fulfillment[] = ["Delivery", "Para recoger"];
 
 function initialCategory(): MenuCategory {
   const name = new URLSearchParams(window.location.search).get("producto");
@@ -25,7 +24,7 @@ function Menu() {
   const [selectedId, setSelectedId] = useState(() => {
     const product = new URLSearchParams(window.location.search).get("producto");
     if (product === "spiedo") return 36;
-    if (product === "broaster" || !product) return 32;
+    if (product === "broaster" || !product) return 17;
     return null;
   });
   const [search, setSearch] = useState("");
@@ -42,6 +41,7 @@ function Menu() {
     return terms.every((term) => searchableName.includes(term));
   }) : categoryProducts;
   const featured = categoryProducts.find((product) => product.id === selectedId)
+    ?? categoryProducts.find((product) => product.id === 17 && product.available)
     ?? categoryProducts.find((product) => product.available && product.photo)
     ?? categoryProducts[0];
   const count = lines.reduce((total, line) => total + line.quantity, 0);
@@ -56,11 +56,11 @@ function Menu() {
     window.history.replaceState(window.history.state, "", url);
   }
 
-  function changeQuantity(product: CatalogProduct, adjustment: 1 | -1) {
+  function changeQuantity(product: CatalogProduct, adjustment: 1 | -1, preparation?: OrderLine["preparation"]) {
     if (!product.available) return;
     setLines((current) => {
-      const existing = current.find((line) => line.product.id === product.id);
-      if (!existing) return adjustment > 0 ? [...current, { product, quantity: 1 }] : current;
+      const existing = current.find((line) => line.product.id === product.id && line.preparation === preparation);
+      if (!existing) return adjustment > 0 ? [...current, { product, quantity: 1, preparation }] : current;
       const quantity = existing.quantity + adjustment;
       if (quantity === 0) return current.filter((line) => line !== existing);
       return current.map((line) => line === existing ? { ...line, quantity } : line);
@@ -86,8 +86,8 @@ function Menu() {
 
         {!searching && (
           <MenuProductHero product={featured} products={categoryProducts}
-            quantity={lines.find((line) => line.product.id === featured.id)?.quantity ?? 0}
-            onSelect={setSelectedId} onAdd={(product) => changeQuantity(product, 1)} />
+            fulfillment={fulfillment} onFulfillment={setFulfillment}
+            onSelect={setSelectedId} onAdd={(product, preparation) => changeQuantity(product, 1, preparation)} />
         )}
 
         <div className="menu-section-heading" id="productos">
@@ -100,7 +100,7 @@ function Menu() {
         {products.length === 0 && <p>No encontramos productos con ese nombre.</p>}
         <ul className="menu-products">
           {products.map((product) => {
-            const quantity = lines.find((line) => line.product.id === product.id)?.quantity ?? 0;
+            const quantity = lines.find((line) => line.product.id === product.id && !line.preparation)?.quantity ?? 0;
             return (
               <li key={product.id} className="menu-product">
                 <div className="menu-product-media">
@@ -142,16 +142,20 @@ function Menu() {
           ) : (
             <>
               <ul className="menu-order-lines">
-                {lines.map(({ product, quantity }) => (
-                  <li key={product.id}>
-                    <div><strong>{product.name}</strong><p>{formatPrice(product.priceInCents * quantity)}</p></div>
-                    <div className="menu-quantity" role="group" aria-label={`Cantidad de ${product.name}`}>
-                      <button type="button" className="menu-icon-button" aria-label={`Quitar una unidad de ${product.name}`} onClick={() => changeQuantity(product, -1)}><Minus size={18} aria-hidden="true" /></button>
-                      <span>{quantity}</span>
-                      <button type="button" className="menu-icon-button" aria-label={`Agregar una unidad de ${product.name}`} onClick={() => changeQuantity(product, 1)}><Plus size={18} aria-hidden="true" /></button>
-                    </div>
-                  </li>
-                ))}
+                {lines.map((line) => {
+                  const { product, quantity, preparation } = line;
+                  const name = orderLineName(line);
+                  return (
+                    <li key={`${product.id}-${preparation ?? ""}`}>
+                      <div><strong>{name}</strong><p>{formatPrice(product.priceInCents * quantity)}</p></div>
+                      <div className="menu-quantity" role="group" aria-label={`Cantidad de ${name}`}>
+                        <button type="button" className="menu-icon-button" aria-label={`Quitar una unidad de ${name}`} onClick={() => changeQuantity(product, -1, preparation)}><Minus size={18} aria-hidden="true" /></button>
+                        <span>{quantity}</span>
+                        <button type="button" className="menu-icon-button" aria-label={`Agregar una unidad de ${name}`} onClick={() => changeQuantity(product, 1, preparation)}><Plus size={18} aria-hidden="true" /></button>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
               <div className="menu-subtotal"><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
               <fieldset className="menu-fulfillment">
