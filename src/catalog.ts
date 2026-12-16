@@ -121,7 +121,7 @@ const enhancedPhotos = new Set([
 ]);
 
 // Versionamos los recortes para que el CDN no conserve las miniaturas anteriores.
-const catalogAssetVersion = "20261216-cutouts-v3";
+const catalogAssetVersion = "20261216-cutouts-v4";
 
 export const catalog = catalogRows.map(([category, name, price, state], index) => {
   const id = index + 1;
