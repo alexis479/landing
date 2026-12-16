@@ -120,6 +120,9 @@ const enhancedPhotos = new Set([
   86, 87, 88, 89, 90, 91, 92,
 ]);
 
+// Versionamos los recortes para que el CDN no conserve las miniaturas anteriores.
+const catalogAssetVersion = "20261216-cutouts";
+
 export const catalog = catalogRows.map(([category, name, price, state], index) => {
   const id = index + 1;
   const enhanced = enhancedPhotos.has(id);
@@ -129,7 +132,7 @@ export const catalog = catalogRows.map(([category, name, price, state], index) =
     category,
     name,
     priceInCents: Math.round(price * 100),
-    photo: enhanced ? `/assets/catalog-hd/${id}.webp` : state ? null : `/assets/catalog/${id}.webp`,
+    photo: enhanced ? `/assets/catalog-hd/${id}.webp?v=${catalogAssetVersion}` : state ? null : `/assets/catalog/${id}.webp`,
     photoIsThumbnail: !state && !enhanced,
     available: state !== "agotado",
   };

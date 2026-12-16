@@ -6,7 +6,7 @@ import { catalog, menuCategories, type CatalogProduct, type MenuCategory } from 
 import { deliveryOptions, formatPrice, orderLineName, orderSubtotal, whatsAppOrderUrl, type Fulfillment, type OrderLine } from "./order";
 
 const categoryEntries = Object.entries(menuCategories) as [MenuCategory, string][];
-const showcaseProducts: Partial<Record<MenuCategory, number>> = { pollo: 17, snacks: 60 };
+const showcaseProducts: Partial<Record<MenuCategory, number>> = { pollo: 17, snacks: 2 };
 
 function initialCategory(): MenuCategory {
   const name = new URLSearchParams(window.location.search).get("producto");
