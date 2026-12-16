@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ImageOff, MessageCircle, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { MenuProductHero } from "@/components/ui/menu-product-hero";
 import { catalog, menuCategories, type CatalogProduct, type MenuCategory } from "./catalog";
 import { formatPrice, orderSubtotal, whatsAppOrderUrl, type Fulfillment, type OrderLine } from "./order";
 
@@ -21,6 +22,12 @@ function searchable(text: string) {
 
 function Menu() {
   const [category, setCategory] = useState(initialCategory);
+  const [selectedId, setSelectedId] = useState(() => {
+    const product = new URLSearchParams(window.location.search).get("producto");
+    if (product === "spiedo") return 36;
+    if (product === "broaster" || !product) return 32;
+    return null;
+  });
   const [search, setSearch] = useState("");
   const [lines, setLines] = useState<OrderLine[]>([]);
   const [fulfillment, setFulfillment] = useState<Fulfillment>("Delivery");
@@ -29,15 +36,21 @@ function Menu() {
 
   const terms = searchable(search).split(" ");
   const searching = terms.some(Boolean);
-  const products = catalog.filter((product) => searching
-    ? terms.every((term) => searchable(`${product.name} ${menuCategories[product.category]}`).includes(term))
-    : product.category === category);
+  const categoryProducts = catalog.filter((product) => product.category === category);
+  const products = searching ? catalog.filter((product) => {
+    const searchableName = searchable(`${product.name} ${menuCategories[product.category]}`);
+    return terms.every((term) => searchableName.includes(term));
+  }) : categoryProducts;
+  const featured = categoryProducts.find((product) => product.id === selectedId)
+    ?? categoryProducts.find((product) => product.available && product.photo)
+    ?? categoryProducts[0];
   const count = lines.reduce((total, line) => total + line.quantity, 0);
   const subtotal = orderSubtotal(lines);
 
   function chooseCategory(next: MenuCategory) {
     setSearch("");
     setCategory(next);
+    setSelectedId(null);
     const url = new URL(window.location.href);
     url.searchParams.set("producto", next);
     window.history.replaceState(window.history.state, "", url);
@@ -74,9 +87,17 @@ function Menu() {
           ))}
         </nav>
 
-        <div className="menu-section-heading">
-          <h2>{searching ? "Resultados de búsqueda" : menuCategories[category]}</h2>
-          {!searching && category === "pollo" && <p>El pollo se sirve con papas, arroz y fideo.</p>}
+        {!searching && (
+          <MenuProductHero product={featured} products={categoryProducts}
+            quantity={lines.find((line) => line.product.id === featured.id)?.quantity ?? 0}
+            onSelect={setSelectedId} onAdd={(product) => changeQuantity(product, 1)} />
+        )}
+
+        <div className="menu-section-heading" id="productos">
+          <h2>{searching ? "Resultados de búsqueda" : "Productos"}</h2>
+          {products.some((product) => ["pollo", "hamburguesas", "porciones"].includes(product.category)) && (
+            <p>Las imágenes de los platos son referenciales.</p>
+          )}
         </div>
 
         {products.length === 0 && <p>No encontramos productos con ese nombre.</p>}
@@ -86,7 +107,7 @@ function Menu() {
             return (
               <li key={product.id} className="menu-product">
                 <div className="menu-product-media">
-                  {product.photo ? <img src={product.photo} alt="" loading="lazy" width="87" height="50" /> : <ImageOff size={24} aria-hidden="true" />}
+                  {product.photo ? <img src={product.photo} alt="" data-thumbnail={product.photoIsThumbnail || undefined} loading="lazy" decoding="async" /> : <ImageOff size={24} aria-hidden="true" />}
                 </div>
                 <div className="menu-product-details">
                   <h3>{product.name}</h3>

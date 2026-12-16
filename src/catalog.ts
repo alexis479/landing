@@ -113,13 +113,26 @@ const catalogRows: CatalogRow[] = [
   ["jugos", "Aloe Vera", 11],
 ];
 
-export const catalog = catalogRows.map(([category, name, price, state], index) => ({
-  id: index + 1,
-  category,
-  name,
-  priceInCents: Math.round(price * 100),
-  photo: state ? null : `/assets/catalog/${index + 1}.webp`,
-  available: state !== "agotado",
-}));
+const enhancedPhotos = new Set([
+  3, 5, 6, 7, 10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 25, 27, 28, 29,
+  30, 31, 32, 33, 34, 36, 37, 42, 44, 45, 49, 52, 53, 54, 55, 56, 58, 59,
+  60, 61, 62, 64, 65, 68, 69, 70, 71, 72, 76, 77, 78, 79, 80, 82, 83, 84, 85,
+  87, 89, 91,
+]);
+
+export const catalog = catalogRows.map(([category, name, price, state], index) => {
+  const id = index + 1;
+  const enhanced = enhancedPhotos.has(id);
+
+  return {
+    id,
+    category,
+    name,
+    priceInCents: Math.round(price * 100),
+    photo: enhanced ? `/assets/catalog-hd/${id}.webp` : state ? null : `/assets/catalog/${id}.webp`,
+    photoIsThumbnail: !state && !enhanced,
+    available: state !== "agotado",
+  };
+});
 
 export type CatalogProduct = (typeof catalog)[number];
