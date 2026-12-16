@@ -71,10 +71,7 @@ function Menu() {
     <section className="menu-catalog">
       <div className="shell menu-catalog-shell">
         <div className="menu-catalog-head">
-          <div>
-            <h1>Menú</h1>
-            <p>Elige tus productos y envía el pedido por WhatsApp.</p>
-          </div>
+          <h1 className="eyebrow">Nuestro menú</h1>
           <label className="menu-search">
             <Search size={20} aria-hidden="true" />
             <input type="search" aria-label="Buscar productos" placeholder="Buscar productos" value={search} onChange={(event) => setSearch(event.target.value)} />

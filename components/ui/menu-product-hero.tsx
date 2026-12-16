@@ -14,6 +14,9 @@ export function MenuProductHero({
 }) {
   const reduceMotion = useReducedMotion();
   const category = menuCategories[product.category];
+  const featurePhoto = product.id === 32 ? "/assets/menu-broaster.webp"
+    : product.id === 36 ? "/assets/menu-spiedo.webp"
+    : product.photo;
 
   return (
     <div className="catalog-showcase" data-category={product.category}>
@@ -28,16 +31,16 @@ export function MenuProductHero({
       <figure className="catalog-media">
         <div className="catalog-stage">
           <span className="catalog-word" data-long={category.length > 8 || undefined} aria-hidden="true">{category}</span>
-          {product.photo ? (
+          {featurePhoto ? (
             <LazyMotion features={domAnimation}>
-              <m.img className="catalog-photo" data-thumbnail={product.photoIsThumbnail || undefined} key={product.id} src={product.photo} alt={product.name} decoding="async"
+              <m.img className="catalog-photo" data-thumbnail={product.photoIsThumbnail || undefined} key={product.id} src={featurePhoto} alt={product.name} decoding="async"
                 initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: reduceMotion ? 0 : .24 }} />
             </LazyMotion>
           ) : <ImageOff className="catalog-photo-placeholder" size={42} aria-hidden="true" />}
         </div>
-        {product.photo && <figcaption>Imagen referencial</figcaption>}
+        {featurePhoto && <figcaption>Imagen referencial</figcaption>}
       </figure>
 
       <aside className="catalog-buy" aria-label="Elegir producto">
