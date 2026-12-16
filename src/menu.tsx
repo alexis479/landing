@@ -102,7 +102,7 @@ function Menu() {
           {products.map((product) => {
             const quantity = lines.find((line) => line.product.id === product.id && !line.preparation)?.quantity ?? 0;
             return (
-              <li key={product.id} className="menu-product">
+              <li key={product.id} className="menu-product" data-category={product.category}>
                 <div className="menu-product-media">
                   {product.photo ? <img src={product.photo} alt="" data-thumbnail={product.photoIsThumbnail || undefined} loading="lazy" decoding="async" /> : <ImageOff size={24} aria-hidden="true" />}
                 </div>
